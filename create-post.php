@@ -19,21 +19,8 @@ if (!isset($_SESSION['user_id'])) {
     <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro&display=swap" rel="stylesheet">
     <link href="css/bootstrap.min.css" rel="stylesheet">
     <link href="css/main.css" rel="stylesheet">
-    <link href="css/account.css" rel="stylesheet">
-
-    <link href="css/register.css" rel="stylesheet">
-    <style>
-    #img-preview-infos {
-        position: absolute;
-        bottom: -16px;
-        display: none;
-        font-size: 15px;
-    }
-
-    .input-i {
-        align-items: baseline;
-    }
-    </style>
+    <link href="css/pages/account.css" rel="stylesheet">
+    <link href="css/pages/forms.css" rel="stylesheet">
 </head>
 
 <body>
@@ -47,6 +34,7 @@ if (!isset($_SESSION['user_id'])) {
             <div class="contanair">
                 <form action="./includes/posts/posts.inc.php" method="post" enctype="multipart/form-data"
                     class="mb-5 ml-auto mr-0 login-form">
+                    <input type="hidden" name="csrf-token" value="<?php echo htmlspecialchars(generatePostCsrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
                     <?php registeredInputs() ?>
                     <div class="form-group row mb-4">
                         <label for="post_img" id="post-img-label" class="col-sm-3 col-form-label tm-color-primary">Post
@@ -98,14 +86,13 @@ if (!isset($_SESSION['user_id'])) {
                     <button class="tm-btn tm-btn-primary tm-btn-small" id="register-btn" type="submit">Submit</button>
                 </form>
             </div>
-            <?php include_once('components/footer.php') ?>
         </main>
     </div>
     <script src="js/jquery.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/2.10.2/umd/popper.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.min.js"></script>
-    <script src="js/main.js"></script>
-    <script src="js/create-post.js"></script>
+    <script src="js/shared/navigation.js"></script>
+    <script src="js/pages/create-post.js"></script>
     <script>
     $(function() {
         $('[data-toggle="tooltip"]').tooltip()

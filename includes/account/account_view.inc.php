@@ -1,6 +1,8 @@
 <?php
-
 declare(strict_types=1);
+
+require_once __DIR__ . '/../html_helpers.inc.php';
+
 require_once "./includes/dbh.inc.php";
 require_once "account_contr.inc.php";
 
@@ -27,9 +29,9 @@ function sendVerificationEmail($to, $verificationLink)
 function msg_operation()
 {
     if (isset($_GET['success']) && !empty($_GET['success'])) {
-        echo '<div class="alert alert-success" role="alert">' . $_GET['success'] . '</div>';
+        echo '<div class="alert alert-success" role="alert">' . escape_html($_GET['success']) . '</div>';
     } else if (isset($_GET['error']) && !empty($_GET['error'])) {
-        echo '<div class="alert alert-danger alert-msg" role="alert">' . $_GET['error'] . '</div>';
+        echo '<div class="alert alert-danger alert-msg" role="alert">' . escape_html($_GET['error']) . '</div>';
     }
 }
 
@@ -59,25 +61,25 @@ function outputName()
 {
     if (isset($_SESSION["user_id"])) {
         echo '<div class="card">';
-        echo '<img src="./profile_images/' . $_SESSION["profile_img"] . '" alt="' . $_SESSION["user_name"] . '" style="width:100%">';
-        echo '<h1>' . $_SESSION["user_name"] . '</h1>';
-        echo '<p class="title">' . $_SESSION["user_email"];
+        echo '<img src="./profile_images/' . escape_html($_SESSION["profile_img"]) . '" alt="' . escape_html($_SESSION["user_name"]) . '" style="width:100%">';
+        echo '<h1>' . escape_html($_SESSION["user_name"]) . '</h1>';
+        echo '<p class="title">' . escape_html($_SESSION["user_email"]);
         echo '<img src="./img/loading2.gif" id="loading-img-email" style="display:none" width="20px" alt="loading icon">';
         if ($_SESSION["email_verified_at"]) {
             echo ' <i class="fas fa-check-circle" data-toggle="tooltip" data-placement="top" title="Email Verified"></i>';
         } else {
             echo ' <i class="fas fa-exclamation-circle" data-toggle="tooltip" data-placement="top" title="Email Not Verified"></i>';
             echo '<form id="form-verify-email" action="./includes/account/account.inc.php" method="post">';
-            echo '<input type="hidden" name="remb-token" value="' . $_SESSION["remember_token"] . '">';
-            echo '<input type="hidden" name="email" value="' . $_SESSION["user_email"] . '">';
-            echo '<input type="hidden" name="user_id" value="' . $_SESSION["user_id"] . '">';
-            echo '<input type="hidden" name="user_name" value="' . $_SESSION["user_name"] . '">';
+            echo '<input type="hidden" name="remb-token" value="' . escape_html($_SESSION["remember_token"]) . '">';
+            echo '<input type="hidden" name="email" value="' . escape_html($_SESSION["user_email"]) . '">';
+            echo '<input type="hidden" name="user_id" value="' . (int) $_SESSION["user_id"] . '">';
+            echo '<input type="hidden" name="user_name" value="' . escape_html($_SESSION["user_name"]) . '">';
             echo '<input type="hidden" name="vef" value="' . (isset($_SESSION["email_verified_at"]) ? "1" : "0") . '">';
             echo '<button class="btn btn-outline-info btn-sm m-1">Verify Email</button>';
             echo '</form>';
         }
         echo '</p>';
-        echo '<p>@' . $_SESSION["username"] . '</p>';
+        echo '<p>@' . escape_html($_SESSION["username"]) . '</p>';
         echo '</div>';
     } else {
         echo "You are not logged in";
@@ -126,20 +128,20 @@ function print_posts_acc()
     if (count($posts) > 0) {
         foreach ($posts as $p) {
             echo '<div class="post-container">';
-            echo '<img src="./post_imgs/' . $p['post_img'] . '" alt="Image of the post: ' . $p['title'] . '">';
+            echo '<img src="./post_imgs/' . escape_html($p['post_img']) . '" alt="Image of the post: ' . escape_html($p['title']) . '">';
             echo '<div class="post-content">';
-            echo '<h3><a href="' . (isset($_GET['search']) && in_array($_GET['search'], ['pending', 'archived']) ? '#' : '/singlepost?id=' . $p['id']) . '" class="menu__link">' . $p['title'] . '</a></h3>';
+            echo '<h3><a href="' . (isset($_GET['search']) && in_array($_GET['search'], ['pending', 'archived'], true) ? '#' : '/singlepost?id=' . (int) $p['id']) . '" class="menu__link">' . escape_html($p['title']) . '</a></h3>';
             echo '<div class="buttons-post">';
-            echo '<a href="edit-post?post-id=' . $p['id'] . '" class="menu__link">Edit</a>';
+            echo '<a href="edit-post?post-id=' . (int) $p['id'] . '" class="menu__link">Edit</a>';
             echo '<div class="input-check-container">';
             echo '<label class="switch">';
             if (!$p['isarchived']) {
-                echo '<input value="' . $p['id'] . '" type="checkbox" checked onchange="updateStatus(this)">';
+                echo '<input value="' . (int) $p['id'] . '" type="checkbox" checked onchange="updateStatus(this)">';
                 echo '<span class="slider"></span>';
                 echo '</label>';
                 echo '<span class="info-check">Active</span>';
             } else {
-                echo '<input value="' . $p['id'] . '" type="checkbox" onchange="updateStatus(this)">';
+                echo '<input value="' . (int) $p['id'] . '" type="checkbox" onchange="updateStatus(this)">';
                 echo '<span class="slider"></span>';
                 echo '</label>';
                 echo '<span class="info-check">Archived</span>';
@@ -150,7 +152,7 @@ function print_posts_acc()
             echo '</div>';
         }
     } else if (isset($_GET['search'])) {
-        echo '<h2>You have no ' . $_GET['search'] . ' posts</h2>';
+        echo '<h2>You have no ' . escape_html($_GET['search']) . ' posts</h2>';
     } else {
         echo '<h2>There is no posts</h2>';
     }

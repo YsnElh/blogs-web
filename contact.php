@@ -102,11 +102,10 @@ require_once "./includes/contact/contact_view.inc.php";
                     </span>
                 </div>
             </div>
-            <?php include_once('components/footer.php') ?>
         </main>
     </div>
     <script src="js/jquery.min.js"></script>
-    <script src="js/main.js"></script>
+    <script src="js/shared/navigation.js"></script>
     <script>
     let alertDivs = document.querySelectorAll('.alert');
     alertDivs.forEach((elm) => {

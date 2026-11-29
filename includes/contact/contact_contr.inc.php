@@ -16,7 +16,7 @@ function is_inputs_empty(...$inputs)
 function is_name_invalid(string $name)
 {
     $regex = '/^[a-zA-Z\x{00C0}-\x{00FF}\s]{1,30}$/u';
-    return !preg_match($regex, $name) || strlen($name) > 30;
+    return !preg_match($regex, $name);
 }
 
 function is_email_invalid(string $email)
@@ -26,7 +26,7 @@ function is_email_invalid(string $email)
 
 function is_subject_invalid(string $sub)
 {
-    return strlen($sub) > 200;
+    return !preg_match('/^.{0,200}$/u', $sub);
 }
 
 function is_message_invalid(string $msg)

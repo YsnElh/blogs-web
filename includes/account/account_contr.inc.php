@@ -39,6 +39,10 @@ function is_token_match(object $pdo, string $token, string $user_id)
     $tokenDb =  get_token($pdo, $user_id);
     return $tokenDb == $token;
 }
+function find_verification_user(object $pdo, string $token)
+{
+    return get_verification_user($pdo, $token);
+}
 function verify_email(object $pdo, string $user_id)
 {
     return email_verify($pdo, $user_id);

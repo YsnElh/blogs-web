@@ -28,7 +28,7 @@ function get_post_comments(object $pdo, int $id)
               INNER JOIN users AS U
               ON C.user_id = U.id
               WHERE post_id = :id
-              ORDER BY created_at DESC";
+              ORDER BY C.created_at DESC";
 
     $stmt = $pdo->prepare($query);
     $stmt->bindParam(':id', $id, PDO::PARAM_INT);
@@ -59,9 +59,19 @@ function get_6categories(object $pdo)
 
 function get_3related_posts(object $pdo, int $id)
 {
-    $query = "CALL GetRelatedPosts(:id)";
+    $query = "SELECT DISTINCT P.id, P.title, P.post_img
+              FROM posts AS P
+              INNER JOIN post_categories AS PC ON P.id = PC.post_id
+              INNER JOIN post_categories AS RelatedPC ON PC.category_id = RelatedPC.category_id
+              WHERE RelatedPC.post_id = :source_post_id
+                AND P.id <> :excluded_post_id
+                AND P.isarchived = 0
+                AND P.status = 'accepted'
+              ORDER BY RAND()
+              LIMIT 3";
     $stmt = $pdo->prepare($query);
-    $stmt->bindParam(':id', $id, PDO::PARAM_INT);
+    $stmt->bindParam(':source_post_id', $id, PDO::PARAM_INT);
+    $stmt->bindParam(':excluded_post_id', $id, PDO::PARAM_INT);
     $stmt->execute();
     $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
     return $result;

@@ -3,7 +3,7 @@
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     require_once "../env.inc.php";
     $allowedOrigins = array(APP_URL, APP_URL);
-    $origin = $_SERVER['HTTP_ORIGIN'];
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 
     if (in_array($origin, $allowedOrigins)) {
         header('Access-Control-Allow-Origin: ' . $origin);
@@ -12,8 +12,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         die();
     }
 
-    $login_idn = $_POST["login-idn"];
-    $password = $_POST["password"];
+    $login_idn = isset($_POST['login-idn']) && is_string($_POST['login-idn']) ? $_POST['login-idn'] : '';
+    $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
 
     try {
 
@@ -45,24 +45,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         if ($errors) {
 
             $_SESSION["errors_login"] = $errors;
-            var_dump($errors);
-
             header("Location: ../../login");
             die();
         }
 
         //var_dump($result);
 
-        $newSessionID = session_create_id();
-        $sessionID = $newSessionID . "_" . $result['id'];
-        session_id($sessionID);
+        session_regenerate_id(true);
 
         $_SESSION['user_id'] = $result['id'];
-        $_SESSION['user_name'] = htmlspecialchars($result['name']);
-        $_SESSION['username'] = htmlspecialchars($result['username']);
+        $_SESSION['user_name'] = $result['name'];
+        $_SESSION['username'] = $result['username'];
         $_SESSION['user_email'] = $result['email'];
         $_SESSION['profile_img'] = $result['profile_photo_path'];
-        $_SESSION['password'] = $result['password'];
         $_SESSION['remember_token'] = $result['remember_token'];
         $_SESSION['email_verified_at'] = $result['email_verified_at'];
         $_SESSION['isadmin'] = $result['isadmin'];
@@ -74,7 +69,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $stmt = null;
         die();
     } catch (PDOException $e) {
-        die("Query Faild: " . $e->getMessage());
+        error_log('Login request failed: ' . $e->getMessage());
+        http_response_code(500);
+        exit('A server error prevented sign in.');
     }
 } else {
     header("Location: ../../index");

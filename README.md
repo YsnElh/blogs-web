@@ -17,9 +17,10 @@
 
 ## Step 4: Set Environment Variables
 
-- Open the file `includes/env.inc.php`.
-- Modify the `APP_URL` variable based on your domain name. If you are using localhost, you can leave it as is.
-- You can add email sending variables later, if you want to use email verification.
+- Copy `.env.example` to `.env` in the project root.
+- Set `APP_URL` to the URL where this site is hosted. The local default is `http://blogs-web.test`.
+- Add your SMTP settings to `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_HOST` if you want to use email verification.
+- Keep `.env` private. It is excluded from Git and blocked from direct web requests.
 
 
 ## ⚠️ NOTE

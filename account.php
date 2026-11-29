@@ -18,13 +18,8 @@ require_once "./includes/account/account_view.inc.php";
     <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro&display=swap" rel="stylesheet">
     <link href="css/bootstrap.min.css" rel="stylesheet">
     <link href="css/main.css" rel="stylesheet">
-    <link href="css/account.css" rel="stylesheet">
-    <link href="css/account2.css" rel="stylesheet">
-    <style>
-        #posts .post-container {
-            width: 300px;
-        }
-    </style>
+    <link href="css/pages/account.css" rel="stylesheet">
+    <link href="css/pages/account-posts.css" rel="stylesheet">
 </head>
 
 <body>
@@ -49,19 +44,18 @@ require_once "./includes/account/account_view.inc.php";
                 <?php print_posts_acc() ?>
 
             </div>
-            <?php include_once('components/footer.php') ?>
         </main>
     </div>
 
     <script src="js/jquery.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/2.10.2/umd/popper.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.min.js"></script>
-    <script src="js/main.js"></script>
+    <script src="js/shared/navigation.js"></script>
     <script>
         function showMsg(typemsg, msg) {
-            let currentURL = window.location.href;
-            let newURL = currentURL + (currentURL.includes('?') ? '&' : '?') + `${typemsg}=${msg}`;
-            window.location.href = newURL;
+            const params = new URLSearchParams(window.location.search);
+            params.set(typemsg, msg);
+            window.location.href = `${window.location.pathname}?${params.toString()}`;
         }
 
         $(document).ready(function() {
@@ -72,13 +66,15 @@ require_once "./includes/account/account_view.inc.php";
                     type: $(this).attr("method"),
                     url: $(this).attr("action"),
                     data: $(this).serialize(),
+                    dataType: "json",
                     success: function(response) {
                         $("#loading-img-email").hide();
-                        showMsg('success', 'Email Sent Successfully');
+                        showMsg(response.success ? 'success' : 'error', response.message);
                     },
-                    error: function(error) {
+                    error: function(xhr) {
                         $("#loading-img-email").hide();
-                        showMsg('error', 'Failed, Try Later');
+                        const message = xhr.responseJSON?.message || 'Failed to send the verification email.';
+                        showMsg('error', message);
                     }
                 });
             });
@@ -101,6 +97,7 @@ require_once "./includes/account/account_view.inc.php";
         function updateStatus(checkbox) {
             let postID = checkbox.value;
             let isChecked = checkbox.checked;
+            let previousChecked = !isChecked;
             let infoCheckSpan = checkbox.closest('.input-check-container').querySelector('.info-check');
 
             fetch('/includes/account/api/update_archived.inc.php', {
@@ -117,13 +114,13 @@ require_once "./includes/account/account_view.inc.php";
                 .then(data => {
                     if (data.success === false) {
                         alert(data.message);
-                        checkbox.checked = isChecked;
+                        checkbox.checked = previousChecked;
                     } else {
                         infoCheckSpan.textContent = isChecked ? 'Active' : 'Archived';
                     }
                 })
                 .catch(error => {
-                    checkbox.checked = isChecked;
+                    checkbox.checked = previousChecked;
                     alert('Error in POST request: ' + error.message);
                 });
         }

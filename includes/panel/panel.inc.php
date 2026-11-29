@@ -4,7 +4,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     //Origin request check
     require_once "../env.inc.php";
     $allowedOrigins = array(APP_URL, APP_URL);
-    $origin = $_SERVER['HTTP_ORIGIN'];
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 
     if (in_array($origin, $allowedOrigins)) {
         header('Access-Control-Allow-Origin: ' . $origin);
@@ -12,12 +12,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         header('HTTP/1.1 403 Forbidden');
         die();
     }
-    if (!isset($_POST["form-name"]) && empty($_POST["form-name"])) {
+    if (!isset($_POST['form-name']) || !is_string($_POST['form-name']) || $_POST['form-name'] === '') {
         header("Location: ../../panel");
         die();
     }
     $form_names_allowed = ['update-role', 'approve-post', 'del-post', 'approve-categ', 'del-categ', 'del-msg'];
-    $form_name = $_POST["form-name"];
+    $form_name = $_POST['form-name'];
+
+    $isValidId = static function ($value): bool {
+        return is_string($value) && ctype_digit($value) && (int) $value > 0;
+    };
 
     if (!in_array($form_name, $form_names_allowed)) {
         header("Location: ../../");
@@ -25,7 +29,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
     require_once '../config_session.inc.php';
 
-    if (!isset($_SESSION['user_id']) || $_SESSION['isadmin'] == 0) {
+    if (!isset($_SESSION['user_id']) || empty($_SESSION['isadmin'])) {
         header("Location: /account");
         die();
     }
@@ -35,19 +39,25 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     switch ($form_name) {
         case "update-role":
-            $user_id = $_POST['user-id'];
-            $role = $_POST['user-role'];
+            $user_id = $_POST['user-id'] ?? '';
+            $role = $_POST['user-role'] ?? '';
             $roles_allowed = ['user', 'admin'];
 
             $errors = [];
 
-            if (is_inputs_invalid($user_id, $role, $roles_allowed)) {
+            if (!is_string($user_id) || !is_string($role) || is_inputs_invalid($user_id, $role, $roles_allowed)) {
                 $errors["error"] = "Something went Wrong";
             }
 
             if ($errors) {
                 $_SESSION["register_errors"] = $errors;
                 header("Location: ../../panel");
+                die();
+            }
+
+            if (!$isValidId($user_id)) {
+                $_SESSION['register_errors'] = ['error' => 'Choose a valid user.'];
+                header("Location: ../../panel?manage-users");
                 die();
             }
 
@@ -58,8 +68,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             die();
             break;
         case "approve-categ":
-            $categ_id = $_POST['categ-id'];
-            if (!isset($categ_id) || empty($categ_id) || !is_numeric($categ_id)) {
+            $categ_id = $_POST['categ-id'] ?? '';
+            if (!$isValidId($categ_id)) {
                 $_SESSION["register_errors"] = "Something went wrong, try later";
                 header("Location: ../../panel?manage-posts");
                 die();
@@ -72,8 +82,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             die();
             break;
         case "del-categ":
-            $categ_id = $_POST['categ-id'];
-            if (!isset($categ_id) || empty($categ_id) || !is_numeric($categ_id)) {
+            $categ_id = $_POST['categ-id'] ?? '';
+            if (!$isValidId($categ_id)) {
                 $_SESSION["register_errors"] = "Something went wrong, try later";
                 header("Location: ../../panel?manage-posts");
                 die();
@@ -86,8 +96,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             die();
             break;
         case "approve-post":
-            $post_id = $_POST['post-id'];
-            if (!isset($post_id) || empty($post_id) || !is_numeric($post_id)) {
+            $post_id = $_POST['post-id'] ?? '';
+            if (!$isValidId($post_id)) {
                 $_SESSION["register_errors"] = "Something went wrong, try later";
                 header("Location: ../../panel?manage-posts");
                 die();
@@ -99,8 +109,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             die();
             break;
         case "del-post":
-            $post_id = $_POST['post-id'];
-            if (!isset($post_id) || empty($post_id) || !is_numeric($post_id)) {
+            $post_id = $_POST['post-id'] ?? '';
+            if (!$isValidId($post_id)) {
                 $_SESSION["register_errors"] = "Something went wrong, try later";
                 header("Location: ../../panel?manage-posts");
                 die();
@@ -112,8 +122,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             die();
             break;
         case "del-msg":
-            $msg_id = $_POST['id_msg'];
-            if (!isset($msg_id) || empty($msg_id) || !is_numeric($msg_id)) {
+            $msg_id = $_POST['id_msg'] ?? '';
+            if (!$isValidId($msg_id)) {
                 $_SESSION["register_errors"] = "Something went wrong, try later";
                 header("Location: ../../panel?users-msgs");
                 die();

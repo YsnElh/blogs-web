@@ -41,9 +41,8 @@ function checkCategsNbr(array $categs1, array $categs2)
 function checkCategs2Length(array $categs)
 {
     foreach ($categs as $c) {
-        if (strlen($c) > 25) {
+        if (!preg_match('/^.{2,25}$/u', $c)) {
             return true;
-            break;
         }
     }
     return false;
@@ -72,25 +71,22 @@ function is_inputs_empty(string $title, string $description, string $text, array
 
 function is_title_invalid(string $title)
 {
-    $pattern = '/^.{1,100}$/';
+    $pattern = '/^.{1,50}$/u';
     return !preg_match($pattern, $title);
 }
 
 function is_description_invalid(string $description)
 {
-    $pattern = '/^.{20,250}$/';
+    $pattern = '/^.{20,250}$/u';
     return !preg_match($pattern, $description);
 }
 function is_text_invalid(string $text)
 {
-    $pattern = '/^.{800,20000}$/s';
-    if (strlen($text) > 20000) {
-        return ['status' => true, 'msg' => 'The text is too long!'];
-    } else if (strlen($text) < 800) {
-        return ['status' => true, 'msg' => 'The text is small!'];
-    } else {
-        return ['status' => !preg_match($pattern, $text), 'msg' => 'Invalid Text!'];
-    }
+    $pattern = '/^.{800,20000}$/us';
+    return [
+        'status' => !preg_match($pattern, $text),
+        'msg' => 'Text must contain between 800 and 20,000 characters.',
+    ];
 }
 
 function is_img_invalid($img)
@@ -110,8 +106,9 @@ function is_img_invalid($img)
         }
         $maxWidth = 5000;
         $maxHeight = 2500;
-        $imgInfo = getimagesize($img['tmp_name']);
-        if ($imgInfo === false || $imgInfo[0] > $maxWidth || $imgInfo[1] > $maxHeight || ($imgInfo[0] != 2 * $imgInfo[1])) {
+        $imgInfo = @getimagesize($img['tmp_name']);
+        $expectedMime = in_array($fileExtension, ['jpg', 'jpeg'], true) ? 'image/jpeg' : 'image/png';
+        if ($imgInfo === false || $imgInfo['mime'] !== $expectedMime || $imgInfo[0] > $maxWidth || $imgInfo[1] > $maxHeight || ($imgInfo[0] != 2 * $imgInfo[1])) {
             return ['status' => true, 'msg' => 'Invalid image dimensions.Follow the instructions'];
         }
 
@@ -123,39 +120,52 @@ function is_img_invalid($img)
 
 function create_post(object $pdo, string $title, string $description, $post_img, string $text, string $user_id, string $user_name)
 {
-    $newPostID = set_post($pdo, $title, $description, handleImg($post_img, $user_name), $text, $user_id);
-    return $newPostID;
+    $imageName = handleImg($post_img, $user_name);
+    try {
+        return set_post($pdo, $title, $description, $imageName, $text, $user_id);
+    } catch (Throwable $e) {
+        removePostImage($imageName);
+        throw $e;
+    }
+}
+
+function removePostImage(string $imageName): void
+{
+    if ($imageName === '' || $imageName === 'image-not-available.png') {
+        return;
+    }
+
+    $imagePath = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'post_imgs' . DIRECTORY_SEPARATOR . basename($imageName);
+    if (is_file($imagePath)) {
+        unlink($imagePath);
+    }
 }
 
 function handleImg($img, $name, $update = false, $old_img_name = null, $post_id = null, $pdo = null): string
 {
-    $mainDirectory = '../../';
-    $imageFolder = $mainDirectory . 'post_imgs/';
-    if (!file_exists($imageFolder)) {
-
-        mkdir($imageFolder, 0755, true);
-        $defaultImage = $mainDirectory . 'img/image-not-available.png';
-        $newImagePath = $imageFolder . 'image-not-available.png';
-        copy($defaultImage, $newImagePath);
+    $projectDirectory = dirname(__DIR__, 2);
+    $imageFolder = $projectDirectory . DIRECTORY_SEPARATOR . 'post_imgs' . DIRECTORY_SEPARATOR;
+    if (!is_dir($imageFolder) && !mkdir($imageFolder, 0755, true) && !is_dir($imageFolder)) {
+        throw new RuntimeException('Could not create the post image directory.');
+    }
+    $defaultImagePath = $projectDirectory . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . 'image-not-available.png';
+    $projectDefaultImagePath = $imageFolder . 'image-not-available.png';
+    if (!is_file($projectDefaultImagePath) && !copy($defaultImagePath, $projectDefaultImagePath)) {
+        throw new RuntimeException('Could not install the default post image.');
     }
 
     if (isset($img['tmp_name']) && is_uploaded_file($img['tmp_name'])) {
-        if ($update && $old_img_name && $pdo && checkPostHaveImg($pdo, $old_img_name, $post_id)) {
-            $oldimg = $imageFolder . $old_img_name;
-            if (file_exists($oldimg)) {
-                unlink($oldimg);
-            }
-        }
-
         $imageExtension = pathinfo($img['name'], PATHINFO_EXTENSION);
-        $imageName = strtolower(str_replace(' ', '_', $name)) . '_' . date('Ymd_His') . '_' . uniqid() . "_post." . $imageExtension;
+        $imageName = bin2hex(random_bytes(16)) . '_post.' . strtolower($imageExtension);
         $imagePath = $imageFolder . $imageName;
 
-        move_uploaded_file($img['tmp_name'], $imagePath);
+        if (!move_uploaded_file($img['tmp_name'], $imagePath)) {
+            throw new RuntimeException('Could not save the uploaded post image.');
+        }
 
         return $imageName;
     } else {
-        if ($update && $old_img_name && $pdo && checkPostHaveImg($pdo, $old_img_name, $post_id)) {
+        if ($update && $old_img_name && $pdo && checkPostHaveImg($pdo, $old_img_name, (string) $post_id)) {
             return $old_img_name;
         }
         return "image-not-available.png";
@@ -219,7 +229,30 @@ function update_post(
     string $user_name,
     string $post_old_img
 ) {
-    return updatepost($pdo, $title, $description, handleImg($post_img, $user_name, true, $post_old_img, $post_id, $pdo), $text, $user_id, $post_id);
+    $oldImageBelongsToPost = $post_old_img !== '' && checkPostHaveImg($pdo, $post_old_img, $post_id);
+    $imageName = handleImg($post_img, $user_name, true, $post_old_img, $post_id, $pdo);
+
+    try {
+        $result = updatepost($pdo, $title, $description, $imageName, $text, $user_id, $post_id);
+    } catch (Throwable $e) {
+        if ($imageName !== $post_old_img) {
+            removePostImage($imageName);
+        }
+        throw $e;
+    }
+
+    if (!checkPostHaveImg($pdo, $imageName, $post_id)) {
+        if ($imageName !== $post_old_img) {
+            removePostImage($imageName);
+        }
+        return $result;
+    }
+
+    if ($oldImageBelongsToPost && $imageName !== $post_old_img) {
+        removePostImage($post_old_img);
+    }
+
+    return $result;
 }
 
 function assign_ids_post_edit(object $pdo, string $post_id, array $categs_ids)

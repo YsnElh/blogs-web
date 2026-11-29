@@ -2,39 +2,42 @@
 
 declare(strict_types=1);
 
-$token = null;
-if (isset($_GET['uuid']) && !empty($_GET['uuid'])) {
-    $token = $_GET['uuid'];
-}
-if (!$token || !isset($_SESSION['user_id'])) {
-    header("Location: ../../account");
+$token = $_GET['uuid'] ?? '';
+if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/i', $token)) {
+    echo '<h2>This verification link is invalid.</h2>';
     die();
 }
-$user_id = $_SESSION['user_id'];
+
 require_once './includes/dbh.inc.php';
 require_once 'account_modal.inc.php';
 require_once 'account_contr.inc.php';
 
-$datetime_verf_sent = get_verf_sent($pdo, strval($user_id));
+$verificationUser = find_verification_user($pdo, $token);
+if (!$verificationUser || empty($verificationUser['verification_sent_at'])) {
+    echo '<h2>This verification link is invalid or has expired.</h2>';
+    die();
+}
 
-if (time() > strtotime($datetime_verf_sent) + (24 * 3600)) {
+if (time() > strtotime($verificationUser['verification_sent_at']) + (24 * 3600)) {
     echo '<h2>Link Expired!!</h2>';
     closeWindow();
     die();
 }
 
-$token_match = is_token_match($pdo, $token, strval($user_id));
-
-if ($token_match) {
-    $_SESSION['email_verified_at'] = verify_email($pdo, strval($user_id));
-    echo '<h2>Email Verified</h2>';
-    closeWindow();
-    die();
-} else {
-    echo '<h2>Token mismatch, email verify failed. Try Again Later</h2>';
+if (!empty($verificationUser['email_verified_at'])) {
+    echo '<h2>This email address is already verified.</h2>';
     closeWindow();
     die();
 }
+
+if (isset($_SESSION['user_id']) && (int) $_SESSION['user_id'] === (int) $verificationUser['id']) {
+    $_SESSION['email_verified_at'] = verify_email($pdo, (string) $verificationUser['id']);
+} else {
+    verify_email($pdo, (string) $verificationUser['id']);
+}
+echo '<h2>Email Verified</h2>';
+closeWindow();
+die();
 
 echo '<h1 class="display-3">Email Verification in process...</h1>';
 echo '<img src="./img/loading.gif" width="200px" alt="">';
@@ -43,20 +46,7 @@ echo '';
 
 function closeWindow()
 {
-    echo '<div id="countdown">This window will close in <span id="timer">5</span> seconds.</div>';
-    echo '<script>
-            let timer = 5;
-            function updateCountdown() {
-                document.getElementById("timer").innerText = timer;
-                if (timer === 0) {
-                    window.close();
-                } else {
-                    timer--;
-                    setTimeout(updateCountdown, 1000);
-                }
-            }
-            setTimeout(updateCountdown, 1000);
-          </script>';
+    echo '<p>You can close this tab or <a href="/">return to the blog</a>.</p>';
 }
 
 $pdo = null;

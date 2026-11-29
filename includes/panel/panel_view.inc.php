@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../html_helpers.inc.php';
 
 require_once "./includes/dbh.inc.php";
 require_once 'panel_modal.inc.php';
@@ -97,17 +98,17 @@ function print_users($users_data)
     echo '<tbody>';
     foreach ($users_data as $user) {
         echo '<tr>';
-        echo '<th scope="row">' . $user['id'] . '</th>';
-        echo '<td><img src="./profile_images/' . $user['profile_photo_path'] . '" width="50px" alt="' . $user['name'] . ' profile image"></td>';
-        echo '<td>' . $user['name'] . '</td>';
-        echo '<td>' . $user['email'] . '</td>';
-        echo '<td>' . $user['username'] . '</td>';
-        echo '<td>' . formatDateTime($user['created_at']) . '</td>';
+        echo '<th scope="row">' . (int) $user['id'] . '</th>';
+        echo '<td><img src="./profile_images/' . escape_html($user['profile_photo_path']) . '" width="50" alt="' . escape_html($user['name']) . ' profile image"></td>';
+        echo '<td>' . escape_html($user['name']) . '</td>';
+        echo '<td>' . escape_html($user['email']) . '</td>';
+        echo '<td>' . escape_html($user['username']) . '</td>';
+        echo '<td>' . escape_html(formatDateTime($user['created_at'])) . '</td>';
         echo '<td>';
         echo '<form action="./includes/panel/panel.inc.php" method="post">';
-        echo '<input type="hidden" name="user-id" value="' . $user['id'] . '">';
+        echo '<input type="hidden" name="user-id" value="' . (int) $user['id'] . '">';
         echo '<input type="hidden" name="form-name" value="update-role">';
-        echo '<select name="user-role" id="user-role">';
+        echo '<select name="user-role" id="user-role-' . (int) $user['id'] . '" aria-label="Role for ' . escape_html($user['username']) . '">';
         echo '<option value="user">user</option>';
         echo '<option value="admin" ' . ($user['isadmin'] ? 'selected' : '') . '>admin</option>';
         echo '</select>';
@@ -126,13 +127,13 @@ function print_pen_posts($posts)
         echo '<div class="d-flex flex-row justify-content-start flex-wrap">';
         foreach ($posts as $p) {
             echo '<div class="card m-1">';
-            echo '<img src="./post_imgs/' . $p['post_img'] . '" class="card-img-top" alt="Image of the post: ' . $p['title'] . '">';
+            echo '<img src="./post_imgs/' . escape_html($p['post_img']) . '" class="card-img-top" alt="Image of the post: ' . escape_html($p['title']) . '">';
             echo '<div class="card-body">';
-            echo '<h5 class="card-title">' . $p['title'] . '</h5>';
+            echo '<h5 class="card-title">' . escape_html($p['title']) . '</h5>';
             echo '<p style="font-size:15px">';
-            echo 'Update Date: ' . formatDateTime($p['updated_at']) . '<br>';
+            echo 'Update Date: ' . escape_html(formatDateTime($p['updated_at'])) . '<br>';
             echo '</p>';
-            echo '<a href="/validate-post?id=' . $p['id'] . '" class="btn btn-outline-info btn-sm m-1">View</a>';
+            echo '<a href="/validate-post?id=' . (int) $p['id'] . '" class="btn btn-outline-info btn-sm m-1">View</a>';
             echo '</div></div>';
         }
         echo '</div>';
@@ -147,14 +148,14 @@ function print_pen_categs($pen_categs)
         echo '<div class="d-flex flex-row justify-content-start flex-wrap"">';
         foreach ($pen_categs as $c) {
             echo '<div class="border d-inline-block p-1 m-1">';
-            echo '<h6><b>' . $c['name'] . '</b></h6>';
+            echo '<h6><b>' . escape_html($c['name']) . '</b></h6>';
             echo '<form action="./includes/panel/panel.inc.php" method="post">';
-            echo '<input type="hidden" name="categ-id" value="' . $c['id'] . '">';
+            echo '<input type="hidden" name="categ-id" value="' . (int) $c['id'] . '">';
             echo '<input type="hidden" name="form-name" value="approve-categ">';
             echo '<button class="btn btn-outline-info btn-sm">Approve</button>';
             echo '</form>';
             echo '<form action="./includes/panel/panel.inc.php" method="post">';
-            echo '<input type="hidden" name="categ-id" value="' . $c['id'] . '">';
+            echo '<input type="hidden" name="categ-id" value="' . (int) $c['id'] . '">';
             echo '<input type="hidden" name="form-name" value="del-categ">';
             echo '<button class="btn btn-outline-danger btn-sm">Delete</button>';
             echo '</form>';
@@ -174,13 +175,13 @@ function print_users_messages($msgs)
         foreach ($msgs as $msg) {
             echo '<div class="card m-1 ' . ($msg['seen'] ? "" : "border_highlighted") . '">';
             echo '<div class="card-body">';
-            echo '<h5 class="card-title">Name: ' . $msg['name'] . '</h5>';
-            echo '<h6>Email: ' . $msg['email'] . '</h6>';
-            echo '<h6>Subject: ' . $msg['subject'] . '</h6>';
-            echo '<p style="font-size:15px">' . $msg['message'] . '</p>';
+            echo '<h5 class="card-title">Name: ' . escape_html($msg['name']) . '</h5>';
+            echo '<h6>Email: ' . escape_html($msg['email']) . '</h6>';
+            echo '<h6>Subject: ' . escape_html($msg['subject']) . '</h6>';
+            echo '<p style="font-size:15px">' . nl2br(escape_html($msg['message'])) . '</p>';
             echo '<form action="/includes/panel/panel.inc.php" method="post">';
             echo '<input type="hidden" name="form-name" value="del-msg">';
-            echo '<input type="hidden" name="id_msg" value="' . $msg['id'] . '">';
+            echo '<input type="hidden" name="id_msg" value="' . (int) $msg['id'] . '">';
             echo '<button class="btn btn-outline-danger"><i class="fas fa-trash-alt"></i></button>';
             echo '</form>';
             echo '</div></div>';

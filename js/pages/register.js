@@ -28,7 +28,6 @@ function validateInputs(input, regex, label) {
       input.style.border = "";
       label.style.color = "";
       input.style.outline = "";
-      isValid = true;
     } else {
       input.style.border = "1px solid #ff7373";
       label.style.color = "#ff7373";
@@ -47,8 +46,11 @@ function validateInputs(input, regex, label) {
 }
 
 function updateSubmitButton() {
+  const passwordConfirmed =
+    cnfmPassInput.value.length > 0 && cnfmPassInput.value === passInput.value;
+
   if (imageInput.files.length === 0) {
-    if (nameValidated && emailValidated && passValidated && cnfmPassValidated) {
+    if (nameValidated && emailValidated && passValidated && passwordConfirmed) {
       enableSbmtBtn();
     } else {
       disableSbmtBtn();
@@ -58,7 +60,7 @@ function updateSubmitButton() {
       nameValidated &&
       emailValidated &&
       passValidated &&
-      cnfmPassValidated &&
+      passwordConfirmed &&
       profilePicValidated
     ) {
       enableSbmtBtn();
@@ -169,11 +171,13 @@ function enabDesabCnfmPass() {
   passInput.addEventListener("input", () => {
     if (passValidated && passregex.test(passInput.value)) {
       cnfmPassInput.disabled = false;
-    } else if (passInput.value.length === 0) {
-      cnfmPassInput.disabled = true;
     } else {
       cnfmPassInput.disabled = true;
+      cnfmPassInput.value = "";
+      cnfmPassValidated = false;
+      resetInputState(cnfmPassInput, cnfmPassLabel);
     }
+    validateConfirmPassword();
   });
 }
 
@@ -185,21 +189,28 @@ validCnfmPass();
 
 function validCnfmPass() {
   cnfmPassInput.addEventListener("input", () => {
-    if (passInput.value === cnfmPassInput.value) {
-      cnfmPassInput.style.border = "";
-      cnfmPassLabel.style.color = "";
-      cnfmPassInput.style.outline = "";
-      cnfmPassValidated = true;
-    } else if (cnfmPassInput.value.length === 0) {
-      cnfmPassInput.style.border = "";
-      cnfmPassLabel.style.color = "";
-      cnfmPassInput.style.outline = "";
-      cnfmPassValidated = true;
-    } else {
-      cnfmPassInput.style.border = "1px solid #ff7373";
-      cnfmPassLabel.style.color = "#ff7373";
-      cnfmPassInput.style.outline = "solid #ff7373";
-    }
-    updateSubmitButton();
+    validateConfirmPassword();
   });
+}
+
+function resetInputState(input, label) {
+  input.style.border = "";
+  label.style.color = "";
+  input.style.outline = "";
+}
+
+function validateConfirmPassword() {
+  const hasValue = cnfmPassInput.value.length > 0;
+  const matches = hasValue && cnfmPassInput.value === passInput.value;
+  cnfmPassValidated = matches;
+
+  if (!hasValue || matches) {
+    resetInputState(cnfmPassInput, cnfmPassLabel);
+  } else {
+    cnfmPassInput.style.border = "1px solid #ff7373";
+    cnfmPassLabel.style.color = "#ff7373";
+    cnfmPassInput.style.outline = "solid #ff7373";
+  }
+
+  updateSubmitButton();
 }

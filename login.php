@@ -78,53 +78,12 @@ if (isset($_SESSION['user_id'])) {
                     </p>
                 </form>
             </div>
-            <?php include_once('components/footer.php') ?>
         </main>
     </div>
 
     <script src="js/jquery.min.js"></script>
-    <script src="js/main.js"></script>
+    <script src="js/shared/navigation.js"></script>
 
-    <script>
-    function validateInputs(input, regex, label) {
-        input.addEventListener("input", () => {
-            let isValid = false;
-            if (regex.test(input.value)) {
-
-                input.style.border = "";
-                label.style.color = "";
-                input.style.outline = "";
-                isValid = true;
-
-            } else if (input.value.length === 0) {
-
-                input.style.border = "";
-                label.style.color = "";
-                input.style.outline = "";
-                isValid = true;
-
-            } else {
-
-                input.style.border = "1px solid #ff7373";
-                label.style.color = "#ff7373";
-                input.style.outline = "solid #ff7373";
-            }
-
-            if (input.id === "email") {
-                emailValidated = isValid;
-            } else if (input.id === "password") {
-                passValidated = isValid;
-            }
-            updateSubmitButton();
-
-        });
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const emailInput = document.getElementById("email");
-    const emailLabel = document.getElementById("email-label");
-    validateInputs(emailInput, emailRegex, emailLabel);
-    </script>
     <script>
     let alertDivs = document.querySelectorAll('.alert');
     alertDivs.forEach((elm) => {

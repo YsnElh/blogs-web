@@ -4,7 +4,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     require_once "../env.inc.php";
     $allowedOrigins = array(APP_URL, APP_URL);
-    $origin = $_SERVER['HTTP_ORIGIN'];
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 
     if (in_array($origin, $allowedOrigins)) {
         header('Access-Control-Allow-Origin: ' . $origin);
@@ -13,29 +13,39 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         die();
     }
 
+    require_once '../config_session.inc.php';
+    $submittedToken = $_POST['csrf-token'] ?? '';
+    if (!isset($_SESSION['user_id']) || !is_string($submittedToken)
+        || empty($_SESSION['post_csrf_token'])
+        || !hash_equals($_SESSION['post_csrf_token'], $submittedToken)
+        || time() >= ($_SESSION['post_csrf_expire'] ?? 0)
+    ) {
+        http_response_code(403);
+        die('Form expired. Please reload and try again.');
+    }
+
     require_once '../dbh.inc.php';
     require_once 'posts_modal.inc.php';
     require_once 'posts_contr.inc.php';
 
-    $title = $_POST["title"];
+    $title = isset($_POST['title']) && is_string($_POST['title']) ? $_POST['title'] : '';
+    $description = isset($_POST['description']) && is_string($_POST['description']) ? $_POST['description'] : '';
+    $text = isset($_POST['text']) && is_string($_POST['text']) ? $_POST['text'] : '';
+    $post_img = $_FILES['post-img'] ?? [
+        'name' => '',
+        'tmp_name' => '',
+        'error' => UPLOAD_ERR_NO_FILE,
+        'size' => 0,
+    ];
 
-    $description = $_POST["description"];
-
-    $text = $_POST["text"];
-
-    $post_img = $_FILES['post-img'];
-
-    if (isset($_POST['categs'])) {
-        $categs1 = $_POST['categs'];
-    } else {
-        $categs1 = [];
-    }
-
-    if (isset($_POST['new_categ_value'])) {
-        $categs2 = $_POST['new_categ_value'];
-    } else {
-        $categs2 = [];
-    }
+    $categs1 = $_POST['categs'] ?? [];
+    $categs1 = is_array($categs1)
+        ? array_values(array_filter($categs1, static fn($id) => is_scalar($id) && ctype_digit((string) $id)))
+        : [];
+    $categs2 = $_POST['new_categ_value'] ?? [];
+    $categs2 = is_array($categs2)
+        ? array_values(array_filter($categs2, static fn($name) => is_string($name)))
+        : [];
 
     try {
 
@@ -81,8 +91,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $errors["img_invalid"] = $resImgCheck['msg'];
             }
         }
-
-        require_once '../config_session.inc.php';
 
         if ($errors) {
             $_SESSION["register_errors"] = $errors;
@@ -137,8 +145,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             if ($needTobeAdded > count($categs1)) {
                 $randomCategAdded = $categs1;
             } else {
-                $randomKeys = array_rand($categs1, $needTobeAdded);
-                $randomCategAdded = array_intersect_key($categs1, array_flip($randomKeys));
+                if ($categs1) {
+                    $randomKeys = array_rand($categs1, min($needTobeAdded, count($categs1)));
+                    $randomKeys = is_array($randomKeys) ? $randomKeys : [$randomKeys];
+                    $randomCategAdded = array_intersect_key($categs1, array_flip($randomKeys));
+                }
             }
         }
 
@@ -150,10 +161,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $pdo = null;
         $stmt = null;
         die();
-    } catch (PDOException $e) {
-        $errMSG = $e->getMessage();
-        echo $errMSG;
-        //header("Location: ../../create-post?error=$errMSG");
+    } catch (Throwable $e) {
+        error_log('Post creation failed: ' . $e->getMessage());
+        $_SESSION['register_errors'] = ['server_error' => 'The post could not be saved. Please try again.'];
+        header("Location: ../../create-post");
         die();
     }
 } else {

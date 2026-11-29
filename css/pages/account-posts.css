@@ -1,3 +1,11 @@
+#posts .post-container {
+    width: min(100%, 300px);
+    margin: 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-card);
+}
+
 .alert-success {
     position: fixed;
     top: 10px;
@@ -24,6 +32,10 @@
 }
 
 #posts .post-container img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
     border-radius: 6px;
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
     transition: transform 0.3s ease-in-out;
@@ -31,12 +43,21 @@
 
 #posts .post-container .post-content {
     color: #fff;
-    display: none;
+    display: flex;
     position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    padding: 20px;
+    inset: auto 0 0;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    min-height: 55%;
+    padding: 18px;
+    background: linear-gradient(transparent, rgba(10, 37, 40, 0.88));
+}
+
+#posts .post-container .post-content h3 {
+    margin: 0 0 12px;
+    font-size: 1.15rem;
+    line-height: 1.3;
 }
 
 #posts .post-container .post-content a {
@@ -79,18 +100,30 @@
 }
 
 #posts .post-container:hover .post-content {
-    display: block;
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: flex-start;
-    height: 100%;
+    inset: auto 0 0;
+    transform: none;
+    min-height: 55%;
     width: 100%;
 }
 
 #posts .post-container:hover img {
     transform: scale(1.05);
-    filter: blur(4px);
+}
+
+#posts .post-container .post-content .buttons-post {
+    align-items: center;
+    gap: 16px;
+}
+
+#posts .post-container .post-content .buttons-post > * {
+    margin-right: 0;
+}
+
+#posts .post-container .post-content .input-check-container .info-check {
+    margin-left: 8px;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 0.78rem;
 }
 
 /* <reset-style> ============================ */
@@ -179,14 +212,19 @@ a {
 /* ------------------ */
 @media (min-width: 991px) {
     .tm-main {
-        padding: 10px 10px 0px 40px;
+        padding: 56px clamp(28px, 5vw, 72px) 36px;
     }
 }
 
 @media (max-width: 991px) {
     .tm-main {
         margin-left: 0;
-        padding: 10px;
+        padding: 76px 32px 32px;
         width: 100%;
     }
+}
+
+@media (max-width: 575px) {
+    .tm-main { padding: 72px 18px 26px; }
+    #posts .post-container { margin: 8px 0; }
 }

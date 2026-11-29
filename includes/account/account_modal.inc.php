@@ -85,6 +85,19 @@ function get_token(object $pdo, string $user_id)
     $result = $stmt->fetchColumn();
     return $result;
 }
+
+function get_verification_user(object $pdo, string $token)
+{
+    $query = "SELECT id, email_verified_at, verification_sent_at
+              FROM users
+              WHERE remember_token = :token
+              LIMIT 1";
+    $stmt = $pdo->prepare($query);
+    $stmt->bindParam(':token', $token, PDO::PARAM_STR);
+    $stmt->execute();
+
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
 function email_verify(object $pdo, string $user_id)
 {
     // Update the email_verified_at

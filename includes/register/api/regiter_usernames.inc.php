@@ -3,7 +3,7 @@
 if($_SERVER["REQUEST_METHOD"] === "POST"){
     require_once "../../env.inc.php";
     $allowedOrigins = array(APP_URL, APP_URL);
-    $origin = $_SERVER['HTTP_ORIGIN'];
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
     
     if (in_array($origin, $allowedOrigins)) {
         header('Access-Control-Allow-Origin: ' . $origin);

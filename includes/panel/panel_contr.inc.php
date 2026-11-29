@@ -16,7 +16,7 @@ function get_all_users(object $pdo, string $orderby)
 
 function is_inputs_invalid(string $user_id, string $role, array $roles_allowed)
 {
-    if (empty($user_id) || empty($role)) {
+    if (empty($user_id) || !ctype_digit($user_id) || empty($role)) {
         return true;
     }
 

@@ -26,11 +26,14 @@ function sendVerificationEmail($to, $verificationEmail, $name)
 
         $mail->isHTML(true);
         $mail->Subject = 'Email Verification';
-        $mail->Body    = "<h1>Hello $name, Click on this link to verify your email :</h1><h2><a href='$verificationEmail' target='_blank'>Verify Email</a></h2>";
+        $safeName = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $safeVerificationEmail = htmlspecialchars($verificationEmail, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $mail->Body    = "<h1>Hello $safeName, click the link below to verify your email:</h1><h2><a href='$safeVerificationEmail'>Verify Email</a></h2>";
 
         $mail->send();
         return 'Email sent successfully';
     } catch (Exception $e) {
-        return "Error sending email: {$mail->ErrorInfo}";
+        error_log('Verification email failed: ' . $mail->ErrorInfo);
+        return 'Error sending email';
     }
 }

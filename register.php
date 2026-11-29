@@ -17,7 +17,7 @@ if (isset($_SESSION['user_id'])) {
     <link rel="stylesheet" href="fontawesome/css/all.min.css">
     <link href="css/bootstrap.min.css" rel="stylesheet">
     <link href="css/main.css" rel="stylesheet">
-    <link href="css/register.css" rel="stylesheet">
+    <link href="css/pages/forms.css" rel="stylesheet">
 </head>
 
 <body>
@@ -97,16 +97,15 @@ if (isset($_SESSION['user_id'])) {
                 </form>
 
             </div>
-            <?php include_once('components/footer.php') ?>
         </main>
     </div>
 
     <script src="js/jquery.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/2.10.2/umd/popper.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.min.js"></script>
-    <script src="js/main.js"></script>
+    <script src="js/shared/navigation.js"></script>
 
-    <script src="js/register-script.js"></script>
+    <script src="js/pages/register.js"></script>
     <script>
         $(function() {
             $('[data-toggle="tooltip"]').tooltip()

@@ -4,7 +4,7 @@ if($_SERVER["REQUEST_METHOD"] === "POST"){
     require_once "../../env.inc.php";
 
     $allowedOrigins = array(APP_URL, APP_URL);
-    $origin = $_SERVER['HTTP_ORIGIN'];
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
     
     if (in_array($origin, $allowedOrigins)) {
         header('Access-Control-Allow-Origin: ' . $origin);
@@ -23,8 +23,10 @@ if($_SERVER["REQUEST_METHOD"] === "POST"){
         header('Content-Type: application/json');
         echo $posts;
     } catch (PDOException $e) {
-        echo $e->getMessage();
-        die();
+        error_log('Post list API failed: ' . $e->getMessage());
+        http_response_code(500);
+        echo json_encode(['error' => 'Could not load posts.']);
+        exit;
     }
     
 }else{

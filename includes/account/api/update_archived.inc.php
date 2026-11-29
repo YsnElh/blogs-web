@@ -1,9 +1,10 @@
 <?php
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    header('Content-Type: application/json; charset=utf-8');
     require_once "../../env.inc.php";
     $allowedOrigins = array(APP_URL, APP_URL);
-    $origin = $_SERVER['HTTP_ORIGIN'];
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 
     if (in_array($origin, $allowedOrigins)) {
         header('Access-Control-Allow-Origin: ' . $origin);
@@ -13,13 +14,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         die();
     }
 
-    if (
-        isset($_POST['post_id']) && isset($_POST['isarchived']) &&
-        !empty($_POST['post_id']) && isset($_POST['isarchived'])
+    $post_id = $_POST['post_id'] ?? null;
+    $isarchived = $_POST['isarchived'] ?? null;
+    if (!is_string($post_id) || !ctype_digit($post_id) || (int) $post_id < 1
+        || !is_string($isarchived) || !in_array($isarchived, ['0', '1'], true)
     ) {
-        $post_id = $_POST['post_id'];
-        $isarchived = $_POST['isarchived'];
-    } else {
         http_response_code(400);
         echo json_encode(['success' => false, 'message' => 'Invalid or missing parameters']);
         die();
@@ -38,11 +37,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     require_once '../account_contr.inc.php';
 
     try {
-        $result = update_isarchived($pdo, intval($post_id), $isarchived, $user_id);
+        $result = update_isarchived($pdo, (int) $post_id, (int) $isarchived, (int) $user_id);
         echo json_encode($result);
     } catch (Exception $e) {
+        error_log('Archive status update failed: ' . $e->getMessage());
         http_response_code(500);
-        echo json_encode(['success' => false, 'message' => 'An error occurred: ' . $e->getMessage()]);
+        echo json_encode(['success' => false, 'message' => 'Could not update the post status.']);
     }
 } else {
     http_response_code(405);

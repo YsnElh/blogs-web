@@ -4,11 +4,34 @@ declare(strict_types=1);
 
 function get_all_posts(object $pdo, int $nbr_off, int $nbr_limit, string $searchValue)
 {
-    $query = "CALL GetPostsIndexSearch(:offset, :limit, :searchValue)";
+    $query = "SELECT
+                  P.id,
+                  P.title,
+                  P.description,
+                  P.post_img,
+                  P.created_at,
+                  COUNT(DISTINCT L.user_id) AS likes_number,
+                  GROUP_CONCAT(DISTINCT L.user_id) AS liked_by_user_ids,
+                  U.name AS author_name,
+                  GROUP_CONCAT(DISTINCT C.name) AS category_names,
+                  COUNT(DISTINCT CMT.id) AS comments_number
+              FROM posts AS P
+              LEFT JOIN likes AS L ON P.id = L.post_id
+              LEFT JOIN users AS U ON P.user_id = U.id
+              LEFT JOIN post_categories AS PC ON P.id = PC.post_id
+              LEFT JOIN categories AS C ON PC.category_id = C.id
+              LEFT JOIN comments AS CMT ON P.id = CMT.post_id
+              WHERE P.isarchived = 0
+                AND P.status = 'accepted'
+                AND P.title LIKE :searchValue
+              GROUP BY P.id, P.title, P.description, P.post_img, P.created_at, U.name
+              ORDER BY P.created_at DESC
+              LIMIT :offset, :limit";
     $stmt = $pdo->prepare($query);
     $stmt->bindParam(':offset', $nbr_off, PDO::PARAM_INT);
     $stmt->bindParam(':limit', $nbr_limit, PDO::PARAM_INT);
-    $stmt->bindParam(':searchValue', $searchValue, PDO::PARAM_STR);
+    $searchPattern = '%' . $searchValue . '%';
+    $stmt->bindParam(':searchValue', $searchPattern, PDO::PARAM_STR);
     $stmt->execute();
     $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
     return $result;
@@ -16,7 +39,7 @@ function get_all_posts(object $pdo, int $nbr_off, int $nbr_limit, string $search
 
 function get_posts_number(object $pdo)
 {
-    $query = "SELECT COUNT(*) as nbr_posts FROM posts WHERE !isarchived";
+    $query = "SELECT COUNT(*) as nbr_posts FROM posts WHERE isarchived = 0 AND status = 'accepted'";
     $stmt = $pdo->prepare($query);
     $stmt->execute();
     $result = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -25,7 +48,7 @@ function get_posts_number(object $pdo)
 
 function get_posts_number_search(object $pdo, string $searchValue)
 {
-    $query = "SELECT COUNT(*) as nbr_posts FROM posts WHERE !isarchived AND title LIKE :searchValue";
+    $query = "SELECT COUNT(*) as nbr_posts FROM posts WHERE isarchived = 0 AND status = 'accepted' AND title LIKE :searchValue";
     $stmt = $pdo->prepare($query);
     $newSeaVal = '%' . $searchValue . '%';
     $stmt->bindParam(':searchValue', $newSeaVal, PDO::PARAM_STR);
@@ -36,7 +59,26 @@ function get_posts_number_search(object $pdo, string $searchValue)
 
 function get_posts_json(object $pdo)
 {
-    $query = "CALL GetPostsJson()";
+    $query = "SELECT
+                  P.id,
+                  P.title,
+                  P.description,
+                  P.post_img,
+                  P.created_at,
+                  COUNT(DISTINCT L.user_id) AS likes_number,
+                  GROUP_CONCAT(DISTINCT L.user_id) AS liked_by_user_ids,
+                  U.name AS author_name,
+                  GROUP_CONCAT(DISTINCT C.name) AS category_names,
+                  COUNT(DISTINCT CMT.id) AS comments_number
+              FROM posts AS P
+              LEFT JOIN likes AS L ON P.id = L.post_id
+              LEFT JOIN users AS U ON P.user_id = U.id
+              LEFT JOIN post_categories AS PC ON P.id = PC.post_id
+              LEFT JOIN categories AS C ON PC.category_id = C.id
+              LEFT JOIN comments AS CMT ON P.id = CMT.post_id
+              WHERE P.isarchived = 0 AND P.status = 'accepted'
+              GROUP BY P.id, P.title, P.description, P.post_img, P.created_at, U.name
+              ORDER BY P.created_at DESC";
     $stmt = $pdo->prepare($query);
     $stmt->execute();
     $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -45,7 +87,7 @@ function get_posts_json(object $pdo)
 
 function id_notexist(object $pdo, string $id)
 {
-    $query = "SELECT COUNT(*) FROM categories WHERE id = :id";
+    $query = "SELECT COUNT(*) FROM categories WHERE id = :id AND status = 'accepted'";
 
     $stmt = $pdo->prepare($query);
     $stmt->bindParam(":id", $id);
@@ -53,7 +95,7 @@ function id_notexist(object $pdo, string $id)
 
     $count = $stmt->fetchColumn();
 
-    return $count === 0;
+    return (int) $count === 0;
 }
 
 function get_categsids(object $pdo)

@@ -5,7 +5,7 @@ require_once '../config_session.inc.php';
 if($_SERVER["REQUEST_METHOD"] === "POST" && isset($_SESSION["user_id"])){
     require_once "../env.inc.php";
     $allowedOrigins = array(APP_URL, APP_URL);
-    $origin = $_SERVER['HTTP_ORIGIN'];
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
     
     if (in_array($origin, $allowedOrigins)) {
         header('Access-Control-Allow-Origin: ' . $origin);
@@ -13,9 +13,9 @@ if($_SERVER["REQUEST_METHOD"] === "POST" && isset($_SESSION["user_id"])){
         header('HTTP/1.1 403 Forbidden');
         die();
     }
-    $comment = $_POST["comment"];
-    $post_id = $_POST["post-id"];
-    $user_id = $_SESSION["user_id"];
+    $comment = isset($_POST['comment']) && is_string($_POST['comment']) ? $_POST['comment'] : '';
+    $post_id = filter_input(INPUT_POST, 'post-id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
+    $user_id = (int) $_SESSION["user_id"];
     try {
         require_once '../dbh.inc.php';
         require_once 'singlepost_modal.inc.php';
@@ -46,7 +46,9 @@ if($_SERVER["REQUEST_METHOD"] === "POST" && isset($_SESSION["user_id"])){
         die();
 
     } catch (PDOException $e) {
-        die("Query Faild: " . $e->getMessage());
+        error_log('Comment submission failed: ' . $e->getMessage());
+        http_response_code(500);
+        exit('A server error prevented posting your comment.');
     }
 
 }else{

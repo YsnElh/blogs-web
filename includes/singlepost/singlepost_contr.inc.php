@@ -26,7 +26,7 @@ function get_related_posts(object $pdo, int $id)
     return get_3related_posts($pdo, $id);
 }
 
-function is_inputs_empty(string $cmnt, string $postid)
+function is_inputs_empty(string $cmnt, int $postid)
 {
     return empty($cmnt) || empty($postid);
 }
@@ -34,7 +34,7 @@ function is_inputs_empty(string $cmnt, string $postid)
 
 function is_comment_long(string $cmnt)
 {
-    return !preg_match('/^.{1,500}$/', $cmnt);
+    return !preg_match('/^.{1,500}$/us', $cmnt);
 }
 function add_comment(object $pdo, int $userID, int $postID, string $cmnt)
 {

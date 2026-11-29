@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once __DIR__ . '/../html_helpers.inc.php';
 
 function check_register_errors()
 {
@@ -9,11 +10,11 @@ function check_register_errors()
         $errors = $_SESSION["register_errors"];
         echo '<div class="alert-msg-container">';
         foreach ($errors as $error) {
-            echo '<div class="alert alert-danger">' . $error . '</div>';
+            echo '<div class="alert alert-danger">' . escape_html($error) . '</div>';
         }
         echo '</div>';
     } elseif (isset($_GET['success']) && !empty($_GET['success'])) {
-        echo '<div class="alert alert-success single-alert">' . $_GET['success'] . '</div>';
+        echo '<div class="alert alert-success single-alert">' . escape_html($_GET['success']) . '</div>';
     }
 }
 

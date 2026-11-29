@@ -4,7 +4,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     require_once "../env.inc.php";
     $allowedOrigins = array(APP_URL, APP_URL);
-    $origin = $_SERVER['HTTP_ORIGIN'];
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 
     if (in_array($origin, $allowedOrigins)) {
         header('Access-Control-Allow-Origin: ' . $origin);
@@ -14,10 +14,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
     require_once '../config_session.inc.php';
 
-    $name = $_POST["name"];
-    $email = $_POST["email"];
-    $subject = $_POST["subject"];
-    $message = $_POST["message"];
+    $name = isset($_POST['name']) && is_string($_POST['name']) ? $_POST['name'] : '';
+    $email = isset($_POST['email']) && is_string($_POST['email']) ? $_POST['email'] : '';
+    $subject = isset($_POST['subject']) && is_string($_POST['subject']) ? $_POST['subject'] : '';
+    $message = isset($_POST['message']) && is_string($_POST['message']) ? $_POST['message'] : '';
 
     try {
 
@@ -71,7 +71,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $stmt = null;
         die();
     } catch (PDOException $e) {
-        die("Query Faild: " . $e->getMessage());
+        error_log('Contact message submission failed: ' . $e->getMessage());
+        http_response_code(500);
+        exit('A server error prevented sending your message.');
     }
 } else {
     header("Location: ../../index");

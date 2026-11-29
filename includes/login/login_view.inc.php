@@ -8,7 +8,7 @@ function check_login_errors(){
 
         echo '<div class="alert-msg-container">';
         foreach($errors as $error){
-            echo '<div class="alert alert-danger">' . $error . '</div>';
+            echo '<div class="alert alert-danger">' . escape_html($error) . '</div>';
         }
         echo '</div>';
 

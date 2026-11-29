@@ -170,11 +170,10 @@ https://templatemo.com/tm-553-xtra-blog
                     </div>
                 </div>
             </div> -->
-            <?php include_once('components/footer.php') ?>
         </main>
     </div>
     <script src="js/jquery.min.js"></script>
-    <script src="js/main.js"></script>
+    <script src="js/shared/navigation.js"></script>
 </body>
 
 </html>

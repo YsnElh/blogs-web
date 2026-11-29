@@ -12,6 +12,17 @@
 //     'httponly'=>true,
 // ]);
 
+ini_set('session.use_only_cookies', '1');
+ini_set('session.use_strict_mode', '1');
+
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+
 session_start();
 
 
@@ -23,15 +34,7 @@ function regenerate_session_id()
 
 function regenerate_session_id_loggedIn()
 {
-
-    session_regenerate_id(true);
-
-    $userID = $_SESSION["user_id"];
-    $newSessionID = session_create_id();
-    $sessionID = $newSessionID . "_" . $userID;
-    session_id($sessionID);
-
-    $_SESSION['last_regeneration'] = time();
+    regenerate_session_id();
 }
 
 function regSessID()

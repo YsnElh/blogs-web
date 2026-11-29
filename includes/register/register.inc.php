@@ -4,7 +4,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     require_once "../env.inc.php";
     $allowedOrigins = array(APP_URL, APP_URL);
-    $origin = $_SERVER['HTTP_ORIGIN'];
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 
     if (in_array($origin, $allowedOrigins)) {
         header('Access-Control-Allow-Origin: ' . $origin);
@@ -16,22 +16,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     require_once '../config_session.inc.php';
 
 
-    //token Handle
+    $submittedToken = $_POST['_token'] ?? '';
+    if (!is_string($submittedToken)
+        || empty($_SESSION['_token'])
+        || !hash_equals($_SESSION['_token'], $submittedToken)
+        || time() >= ($_SESSION['token-expire'] ?? 0)
+    ) {
+        http_response_code(403);
+        die('Form expired. Please reload and try again.');
+    }
 
-    // if (!isset($_POST['_token'], $_SESSION['_token']) || $_POST['_token'] !== $_SESSION['_token']) {
-    //     die('Access Forbidden - Token Mismatch or not set');
-    // }
-    // if (
-    //     time() >= $_SESSION["token-expire"]
-    // ) {
-    //     die('Token expired, Reload the form');
-    // }
-    // unset($_SESSION['_token'], $_SESSION["token-expire"]);
-
-    $name = $_POST["name"];
-    $email = $_POST["email"];
-    $username = $_POST["username"];
-    $password = $_POST["password"];
+    $name = isset($_POST['name']) && is_string($_POST['name']) ? $_POST['name'] : '';
+    $email = isset($_POST['email']) && is_string($_POST['email']) ? $_POST['email'] : '';
+    $username = isset($_POST['username']) && is_string($_POST['username']) ? $_POST['username'] : '';
+    $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
+    $confirmPassword = isset($_POST['cnfm-password']) && is_string($_POST['cnfm-password']) ? $_POST['cnfm-password'] : '';
     $profile_pic = null;
     if (!empty($_FILES['profile-pic']['name'])) {
         $profile_pic = $_FILES['profile-pic'];
@@ -86,6 +85,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
         }
 
+        if ($password !== $confirmPassword) {
+            $errors['password_mismatch'] = 'Passwords do not match.';
+        }
+
         if ($errors) {
             $_SESSION["register_errors"] = $errors;
             $registerData = [
@@ -104,16 +107,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         // handle session ID
 
-        $newSessionID = session_create_id();
-        $sessionID = $newSessionID . "_" . $newUser['id'];
-        session_id($sessionID);
+        session_regenerate_id(true);
 
         $_SESSION['user_id'] = $newUser['id'];
-        $_SESSION['user_name'] = htmlspecialchars($newUser['name']);
-        $_SESSION['username'] = htmlspecialchars($newUser['username']);
+        $_SESSION['user_name'] = $newUser['name'];
+        $_SESSION['username'] = $newUser['username'];
         $_SESSION['user_email'] = $newUser['email'];
         $_SESSION['profile_img'] = $newUser['profile_photo_path'];
-        $_SESSION['password'] = $newUser['password'];
         $_SESSION['remember_token'] = $newUser['remember_token'];
         $_SESSION['email_verified_at'] = $newUser['email_verified_at'];
         $_SESSION['isadmin'] = $newUser['isadmin'];
@@ -124,8 +124,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $pdo = null;
         $stmt = null;
         die();
-    } catch (PDOException $e) {
-        die("Query Faild: " . $e->getMessage());
+    } catch (Throwable $e) {
+        error_log('Registration request failed: ' . $e->getMessage());
+        http_response_code(500);
+        exit('A server error prevented registration.');
     }
 } else {
     header("Location: ../../index");

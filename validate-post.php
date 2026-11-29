@@ -18,7 +18,7 @@ if (!isset($_SESSION['user_id']) || $_SESSION['isadmin'] == 0) {
     <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro&display=swap" rel="stylesheet">
     <link href="css/bootstrap.min.css" rel="stylesheet">
     <link href="css/main.css" rel="stylesheet">
-    <link href="css/account.css" rel="stylesheet">
+    <link href="css/pages/account.css" rel="stylesheet">
     <style>
     .val-post-img {
         width: 400px;
@@ -31,13 +31,12 @@ if (!isset($_SESSION['user_id']) || $_SESSION['isadmin'] == 0) {
     <div class="container-fluid">
         <main class="tm-main">
             <?php print_single_pen_post() ?>
-            <?php include_once('components/footer.php') ?>
         </main>
     </div>
     <script src="js/jquery.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/2.10.2/umd/popper.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.min.js"></script>
-    <script src="js/main.js"></script>
+    <script src="js/shared/navigation.js"></script>
 
 </body>
 

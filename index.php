@@ -50,11 +50,10 @@ require_once "includes/posts/posts_view.inc.php";
                 paginate_btns();
                 ?>
             </div>
-            <?php include_once('components/footer.php') ?>
         </main>
     </div>
     <script src="js/jquery.min.js"></script>
-    <script src="js/main.js"></script>
+    <script src="js/shared/navigation.js"></script>
 </body>
 
 </html>
